@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智慧独居老人监护系统</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts/dist/echarts.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+    <header class="app-header">
+        <h1><i class="fas fa-heartbeat"></i> 智慧独居老人监护系统</h1>
+        <div class="system-status">
+            <span>系统状态: <span id="mqtt-status" class="status-normal">● 正常运行中</span></span>
+            <span id="current-time">2025年11月9日星期日 16:00:00</span>
+            <!-- 新增天气展示区域 -->
+            <span id="weather-display" style="margin-left: 20px;">天气：<span id="weather-text">加载中...</span></span>
+        </div>
+    </header>
+
+    <div class="app-container">
+        <aside class="sidebar">
+            <h3>功能模块</h3>
+            <ul>
+                <li class="active" data-target="living-room">
+                    <i class="fas fa-couch"></i> 客厅
+                </li>
+                <li data-target="kitchen">
+                    <i class="fas fa-utensils"></i> 厨房
+                </li>
+                <li data-target="elderly-status">
+                    <i class="fas fa-user"></i> 老人状态
+                </li>
+            </ul>
+        </aside>
+
+        <!-- 客厅模块 -->
+        <section id="living-room" class="module active">
+            <h2><i class="fas fa-couch"></i> 客厅环境监测 <small>实时监测客厅各项环境指标数据</small></h2>
+            <div class="card-grid">
+                <!-- MQ-2烟雾传感器 -->
+                <div class="card">
+                    <h3>烟雾浓度 (MQ-2) <small>浓度趋势 (近7次数据)</small></h3>
+                    <div class="chart-container" id="chart-living-smoke"></div>
+                    <div class="card-footer">
+                        <span><i class="fas fa-check-circle"></i> 当前浓度: <span id="living-smoke-concentration">52.3%</span></span>
+                        <span>最后更新: <span id="living-smoke-time">21:05:22</span></span>
+                    </div>
+                </div>
+
+                <!-- 客厅DHT11温湿度（含预测折线图） -->
+                <div class="card">
+                    <h3>温湿度 (DHT11) <small>温湿度趋势 (近7次数据)</small></h3>
+                    <div class="chart-container" id="chart-living-env"></div>
+                    <div class="card-footer">
+                        <span><i class="fas fa-check-circle"></i> 当前: <span id="living-temperature">25.1℃</span> / <span id="living-humidity">32%</span></span>
+                        <span>最后更新: <span id="living-env-time">21:05:22</span></span>
+                    </div>
+                </div>
+
+                <!-- BH1750光照（模拟生成） -->
+                <div class="card">
+                    <h3>光照强度 (BH1750) <small>亮度趋势 (近7次数据)</small></h3>
+                    <div class="chart-container" id="chart-living-light"></div>
+                    <div class="card-footer">
+                        <span><i class="fas fa-check-circle"></i> 当前亮度: <span id="living-light-intensity">350lux</span></span>
+                        <span>最后更新: <span id="living-light-time">21:05:22</span></span>
+                    </div>
+                </div>
+
+                <!-- 人体红外传感器 -->
+                <div class="card">
+                    <h3>人体检测 <small>红外感应状态</small></h3>
+                    <div class="status-display">
+                        <div class="icon-circle">
+                            <i class="fas fa-user-check fa-3x"></i>
+                        </div>
+                        <p id="living-person-status">无人</p>
+                        <p>人体红外传感器监测</p>
+                    </div>
+                    <div class="card-footer">
+                        <span id="person-status-indicator"><i class="fas fa-exclamation-circle"></i> 未检测到人体</span>
+                        <span>最后更新: <span id="living-person-time">--:--:--</span></span>
+                    </div>
+                </div>
+                <!-- 温湿度预测折线图（新增） -->
+                <div class="card full-width">
+                    <h3>温湿度预测趋势 <small>AI智能预测</small></h3>
+                    <div class="chart-container" id="chart-living-env-trend"></div>
+                    <div class="card-footer">
+                        <span>&nbsp;</span>
+                        <span>&nbsp;</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 厨房模块（火焰与温湿度位置互换） -->
+        <section id="kitchen" class="module">
+            <h2><i class="fas fa-utensils"></i> 厨房环境监测 <small>实时监测厨房各项环境指标数据</small></h2>
+            <div class="card-grid">
+                <!-- 厨房DHT11温湿度 -->
+                <div class="card">
+                    <h3>温湿度 (DHT11) <small>温湿度趋势 (近7次数据)</small></h3>
+                    <div class="chart-container" id="chart-kitchen-env"></div>
+                    <div class="card-footer">
+                        <span><i class="fas fa-check-circle"></i> 当前: <span id="kitchen-temperature">26.5℃</span> / <span id="kitchen-humidity">45%</span></span>
+                        <span>最后更新: <span id="kitchen-env-time">21:05:22</span></span>
+                    </div>
+                </div>
+
+                <!-- MQ-9燃气传感器 -->
+                <div class="card">
+                    <h3>燃气浓度 (MQ-9) <small>浓度趋势 (近7次数据)</small></h3>
+                    <div class="chart-container" id="chart-kitchen-gas"></div>
+                    <div class="card-footer">
+                        <span><i class="fas fa-check-circle"></i> 当前浓度: <span id="kitchen-gas-concentration">62.3%</span></span>
+                        <span>最后更新: <span id="kitchen-gas-time">21:05:22</span></span>
+                    </div>
+                </div>
+
+                <!-- 火焰传感器 -->
+                <div class="card">
+                    <h3>火焰检测 <small>火焰传感器状态</small></h3>
+                    <div class="status-display">
+                        <div class="icon-circle">
+                            <i class="fas fa-fire fa-3x"></i>
+                        </div>
+                        <p id="kitchen-flame-status">无火</p>
+                        <p>火焰传感器监测</p>
+                    </div>
+                    <div class="card-footer">
+                        <span id="flame-status-indicator"><i class="fas fa-check-circle"></i> 未检测到火焰</span>
+                        <span>最后更新: <span id="kitchen-flame-time">21:05:22</span></span>
+                    </div>
+                </div>
+
+                <!-- 窗户状态 -->
+                <div class="card">
+                    <h3>窗户状态 <small>舵机控制状态</small></h3>
+                    <div class="status-display">
+                        <div class="icon-circle">
+                            <i class="fas fa-window-maximize fa-3x"></i>
+                        </div>
+                        <p id="kitchen-window-status">关闭</p>
+                        <p>舵机控制状态</p>
+                    </div>
+                    <div class="card-footer">
+                        <span><i class="fas fa-check-circle"></i> 窗户状态</span>
+                        <span>最后更新: <span id="kitchen-window-time">21:05:22</span></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 老人状态模块（包含室内人数） -->
+        <section id="elderly-status" class="module">
+            <h2><i class="fas fa-user"></i> 老人状态监测 <small>实时监测老人身体状态与活动情况</small></h2>
+            <div class="card-grid">
+                <!-- 室内人数卡片 -->
+                <div class="card half-width">
+                    <h3>室内人数 <small>实时人数监测</small></h3>
+                    <div class="status-display">
+                        <div class="icon-circle">
+                            <i class="fas fa-users fa-3x"></i>
+                        </div>
+                        <p id="people-count">1</p>
+                        <p>当前室内总人数</p>
+                    </div>
+                    <div class="card-footer">
+                        <span><i class="fas fa-check-circle"></i> 人数正常</span>
+                        <span>最后更新: <span id="people-time">21:05:22</span></span>
+                    </div>
+                </div>
+
+                <!-- 老人状态卡片 -->
+                <div class="card half-width">
+                    <h3>老人状态 <small>实时状态监测</small></h3>
+                    <div class="status-display">
+                        <div class="icon-circle">
+                            <i class="fas fa-user fa-3x"></i>
+                        </div>
+                        <p id="elderly-status-text">正常</p>
+                        <p>根据活动状态分析</p>
+                    </div>
+                    <div class="card-footer">
+                        <span><i class="fas fa-check-circle"></i> 状态更新</span>
+                        <span>最后更新: <span id="elderly-status-time">21:05:52</span></span>
+                    </div>
+                </div>
+
+                <!-- 老人心情卡片 -->
+                <div class="card half-width">
+                    <h3>老人心情 <small>情绪状态分析</small></h3>
+                    <div class="status-display">
+                        <div class="icon-circle">
+                            <i class="fas fa-smile fa-3x"></i>
+                        </div>
+                        <p id="elderly-emotion-text">平静</p>
+                        <p>根据表情与活动模式分析</p>
+                    </div>
+                    <div class="card-footer">
+                        <span><i class="fas fa-check-circle"></i> 情绪更新</span>
+                        <span>最后更新: <span id="elderly-emotion-time">21:05:52</span></span>
+                    </div>
+                </div>
+
+                <!-- 心情数据趋势卡片 -->
+                <div class="card full-width">
+                    <h3>心情数据趋势 <small>AI智能分析</small></h3>
+                    <div class="chart-container" id="chart-emotion-pie" style="height: 600px;"></div>
+                    <div class="card-footer">
+                        <span id="emotion-pie-tip">等待数据收集</span>
+                        <span>&nbsp;</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/mqtt/dist/mqtt.min.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
