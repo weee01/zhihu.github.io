@@ -6,7 +6,7 @@ const mqttConfig = {
 };
 
 // 创建MQTT客户端
-const client = mqtt.connect(`wss://${mqttConfig.host}:${mqttConfig.port}/mqtt`, {
+const client = mqtt.connect(`ws://${mqttConfig.host}:${mqttConfig.port}/mqtt`, {
     clientId: mqttConfig.clientId,
 });
 
